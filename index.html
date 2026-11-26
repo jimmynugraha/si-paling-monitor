@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leader Ops — Team Leader Workspace</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS for Daily Excel Upload & Parsing -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        base: '#09090B',
+                        surface: '#111113',
+                        elevated: '#18181B',
+                        borderSubtle: '#27272A',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #09090B;
+            color: #F4F4F5;
+        }
+
+        /* Minimalist Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272A;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3F3F46;
+        }
+
+        /* Sidebar smooth transition */
+        #sidebar {
+            transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex bg-[#09090B] text-zinc-100 font-sans antialiased selection:bg-zinc-700 selection:text-white">
+
+    <!-- MOBILE OVERLAY -->
+    <div id="mobileOverlay" onclick="toggleMobileSidebar(false)" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs hidden lg:hidden"></div>
+
+    <!-- ===================================================================== -->
+    <!-- COLLAPSIBLE LEFT SIDEBAR NAVBAR                                       -->
+    <!-- ===================================================================== -->
+    <aside id="sidebar" data-collapsed="false"
+        class="fixed lg:sticky top-0 left-0 z-40 h-screen w-[240px] bg-[#111113] border-r border-[#27272A] flex flex-col justify-between shrink-0 -translate-x-full lg:translate-x-0">
+
+        <!-- Top Brand + Toggle -->
+        <div>
+            <div class="h-14 px-3.5 border-b border-[#27272A] flex items-center justify-between">
+                <div class="flex items-center gap-2.5 overflow-hidden">
+                    <div class="w-8 h-8 rounded-lg bg-zinc-900 border border-[#27272A] flex items-center justify-center shrink-0">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                    </div>
+                    <div class="sidebar-label truncate">
+                        <p class="text-xs font-semibold tracking-tight text-zinc-100">LEADER OPS</p>
+                        <p class="text-[11px] font-mono text-zinc-500">01 CIREBON • TIM C</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Collapse/Expand Toggle -->
+                <button onclick="toggleSidebar()" title="Buka / Tutup Sidebar"
+                    class="hidden lg:flex w-7 h-7 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-[#18181B] items-center justify-center transition-colors shrink-0">
+                    <i id="sidebarToggleIcon" data-lucide="panel-left-close" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Mobile Close -->
+                <button onclick="toggleMobileSidebar(false)"
+                    class="lg:hidden w-7 h-7 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-[#18181B] flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="p-2.5 space-y-1">
+                <button onclick="switchTab('overview')" id="nav-overview" title="Overview Workspace"
+                    class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium bg-[#18181B] text-white border border-[#27272A] transition-colors">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i data-lucide="layout-grid" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+                        <span class="sidebar-label truncate">Overview</span>
+                    </span>
+                </button>
+
+                <button onclick="switchTab('todo')" id="nav-todo" title="To-Do List Leader"
+                    class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-[#18181B]/70 border border-transparent transition-colors">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i data-lucide="check-square" class="w-4 h-4 shrink-0"></i>
+                        <span class="sidebar-label truncate">To-Do List Leader</span>
+                    </span>
+                    <span id="navBadgeTodo" class="sidebar-label font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-300 border border-[#27272A]">0</span>
+                </button>
+
+                <button onclick="switchTab('calendar')" id="nav-calendar" title="Kalender Tugas Saya"
+                    class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-[#18181B]/70 border border-transparent transition-colors">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
+                        <span class="sidebar-label truncate">Kalender Tugas Saya</span>
+                    </span>
+                    <span id="navBadgeCal" class="sidebar-label font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900 text-zinc-300 border border-[#27272A]">0</span>
+                </button>
+
+                <button onclick="switchTab('reminder')" id="nav-reminder" title="Reminder Teknisi"
+                    class="nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-[#18181B]/70 border border-transparent transition-colors">
+                    <span class="flex items-center gap-2.5 min-w-0">
+                        <i data-lucide="bell" class="w-4 h-4 shrink-0"></i>
+                        <span class="sidebar-label truncate">Reminder Non-PM</span>
+                    </span>
+                    <span id="navBadgeRem" class="sidebar-label font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900 text-amber-300 border border-[#27272A]">0</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Profile Footer -->
+        <div class="p-3 border-t border-[#27272A]">
+            <div class="flex items-center gap-2.5 overflow-hidden">
+                <div class="w-8 h-8 rounded-lg bg-zinc-900 border border-[#27272A] flex items-center justify-center text-[11px] font-mono font-semibold text-zinc-200 shrink-0">
+                    JN
+                </div>
+                <div class="sidebar-label min-w-0">
+                    <p class="text-xs font-medium text-zinc-100 truncate">Jimmy Nugraha</p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CONTENT WORKSPACE                                                -->
+    <!-- ===================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Minimal Top Header -->
+        <header class="sticky top-0 z-20 h-14 bg-[#09090B]/90 backdrop-blur-md border-b border-[#27272A] px-4 lg:px-6 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <!-- Mobile Menu Trigger -->
+                <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-1.5 rounded-lg bg-[#111113] border border-[#27272A] text-zinc-300 hover:text-white">
+                    <i data-lucide="menu" class="w-4 h-4"></i>
+                </button>
+                <div class="truncate">
+                    <h1 id="pageTitle" class="text-sm font-semibold text-zinc-100 truncate">Overview Workspace</h1>
+                    <p id="pageSubtitle" class="text-[11px] text-zinc-500 truncate hidden sm:block">Kamis, 26 Nov 2026</p>
+                </div>
+            </div>
+
+            <!-- Compact Status Metrics & Primary Action -->
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div class="hidden md:flex items-center gap-4 px-3 py-1.5 rounded-lg bg-[#111113] border border-[#27272A] text-xs">
+                    <span class="flex items-center gap-1.5 text-zinc-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                        Tugas Saya: <strong id="topStatTasks" class="font-mono text-zinc-100 font-medium">0</strong>
+                    </span>
+                    <span class="text-zinc-700">|</span>
+                    <span class="flex items-center gap-1.5 text-zinc-400">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                        Non-PM Aktif: <strong id="topStatReminders" class="font-mono text-zinc-100 font-medium">0</strong>
+                    </span>
+                </div>
+
+                <label for="excelFileInputTop" class="cursor-pointer px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 font-medium text-xs flex items-center gap-1.5 transition-colors">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                    <span>Upload Tarikan Excel</span>
+                </label>
+                <input type="file" id="excelFileInputTop" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden">
+            </div>
+        </header>
+
+        <!-- Dynamic Views Container -->
+        <main class="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto space-y-6">
+
+            <!-- ============================================================= -->
+            <!-- TOP GRID: TO-DO LIST LEADER & PERSONAL TL CALENDAR            -->
+            <!-- ============================================================= -->
+            <div id="leaderSectionGrid" class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+
+                <!-- ========================================================= -->
+                <!-- SECTION 1: TO-DO LIST LEADER (PERSONAL TL CHECKLIST)      -->
+                <!-- ========================================================= -->
+                <section id="panelTodo" class="xl:col-span-5 bg-[#111113] border border-[#27272A] rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+                    <div class="space-y-4">
+                        <!-- Header -->
+                        <div class="flex items-center justify-between gap-2 border-b border-[#27272A] pb-3.5">
+                            <div>
+                                <h2 class="text-sm font-semibold text-zinc-100">To-Do List Leader</h2>
+                                <p class="text-xs text-zinc-500 mt-0.5">Checklist operasional pribadi Team Leader</p>
+                            </div>
+                            <span id="todoCounterPill" class="font-mono text-xs px-2.5 py-1 rounded-md bg-[#09090B] border border-[#27272A] text-zinc-300">
+                                0/0
+                            </span>
+                        </div>
+
+                        <!-- Filter Tabs -->
+                        <div class="flex items-center gap-1 p-1 rounded-lg bg-[#09090B] border border-[#27272A]">
+                            <button type="button" id="todoTab-all" onclick="setTodoFilter('all')" class="flex-1 py-1.5 rounded-md text-[11px] font-medium bg-[#18181B] text-zinc-100 transition-colors">Semua</button>
+                            <button type="button" id="todoTab-pending" onclick="setTodoFilter('pending')" class="flex-1 py-1.5 rounded-md text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors">Belum Selesai</button>
+                            <button type="button" id="todoTab-today" onclick="setTodoFilter('today')" class="flex-1 py-1.5 rounded-md text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors">Hari Ini</button>
+                            <button type="button" id="todoTab-done" onclick="setTodoFilter('done')" class="flex-1 py-1.5 rounded-md text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors">Selesai</button>
+                        </div>
+
+                        <!-- Task List Container -->
+                        <div id="leaderTodoList" class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Quick Add Personal Leader Task -->
+                    <form onsubmit="addLeaderTask(event)" class="pt-3 border-t border-[#27272A] space-y-2.5">
+                        <input type="text" id="newLeaderTaskTitle" required placeholder="Tambah tugas pribadi leader (misal: QC foto Sentra Service)..."
+                            class="w-full px-3 py-2 rounded-lg bg-[#09090B] border border-[#27272A] focus:border-zinc-500 focus:outline-none text-xs text-zinc-100 placeholder-zinc-600">
+                        <div class="grid grid-cols-3 gap-2">
+                            <select id="newLeaderTaskCategory" class="px-2.5 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] focus:border-zinc-500 focus:outline-none text-[11px] text-zinc-300">
+                                <option value="QC">QC Tiket</option>
+                                <option value="Escalation">Escalation</option>
+                                <option value="Logistik/Stok">Logistik/Stok</option>
+                                <option value="Admin/Laporan">Admin/Laporan</option>
+                            </select>
+                            <select id="newLeaderTaskPriority" class="px-2.5 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] focus:border-zinc-500 focus:outline-none text-[11px] text-zinc-300">
+                                <option value="high">High Priority</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="low">Low</option>
+                            </select>
+                            <input type="date" id="newLeaderTaskDate" value="2026-11-26"
+                                class="px-2.5 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] focus:border-zinc-500 focus:outline-none text-[11px] font-mono text-zinc-300">
+                        </div>
+                        <button type="submit" class="w-full py-2 rounded-lg bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-xs font-medium text-zinc-100 flex items-center justify-center gap-1.5 transition-colors">
+                            <i data-lucide="plus" class="w-3.5 h-3.5 text-cyan-400"></i>
+                            <span>Tambah ke To-Do & Kalender Saya</span>
+                        </button>
+                    </form>
+                </section>
+
+                <!-- ========================================================= -->
+                <!-- SECTION 2: KALENDER TUGAS SAYA (PERSONAL TL CALENDAR)     -->
+                <!-- ========================================================= -->
+                <section id="panelCalendar" class="xl:col-span-7 bg-[#111113] border border-[#27272A] rounded-xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+                    <!-- Header -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#27272A] pb-3.5">
+                        <div>
+                            <h2 class="text-sm font-semibold text-zinc-100">Kalender Tugas Saya</h2>
+                            <p class="text-xs text-zinc-500 mt-0.5">Pantau jadwal tugas pribadi Anda yang belum dikerjakan per tanggal</p>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="changeMonth(-1)" title="Bulan Sebelumnya" class="p-1.5 rounded-lg bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] text-zinc-400 hover:text-zinc-100 transition-colors">
+                                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <span id="calendarMonthHeader" class="px-2.5 py-1 rounded-lg bg-[#09090B] border border-[#27272A] text-xs font-mono font-medium text-zinc-200 min-w-[125px] text-center">
+                                November 2026
+                            </span>
+                            <button type="button" onclick="changeMonth(1)" title="Bulan Berikutnya" class="p-1.5 rounded-lg bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] text-zinc-400 hover:text-zinc-100 transition-colors">
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="jumpCalendarToday()" class="px-2.5 py-1 rounded-lg bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-[11px] font-mono text-zinc-300 transition-colors">
+                                Hari Ini
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Calendar Grid + Selected Date Agenda Split -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+                        <!-- Month Grid -->
+                        <div class="lg:col-span-7 bg-[#09090B] border border-[#27272A] rounded-xl p-3 flex flex-col justify-between">
+                            <div>
+                                <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-mono uppercase text-zinc-500 mb-2">
+                                    <div>Min</div>
+                                    <div>Sen</div>
+                                    <div>Sel</div>
+                                    <div>Rab</div>
+                                    <div>Kam</div>
+                                    <div>Jum</div>
+                                    <div>Sab</div>
+                                </div>
+                                <div id="calendarDaysGrid" class="grid grid-cols-7 gap-1">
+                                    <!-- Rendered by JS -->
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between pt-3 mt-3 border-t border-[#27272A] text-[10px] text-zinc-500">
+                                <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span> High / Overdue</span>
+                                <span class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span> Terjadwal</span>
+                            </div>
+                        </div>
+
+                        <!-- Selected Date Tasks & Other Pending Dates -->
+                        <div class="lg:col-span-5 bg-[#09090B] border border-[#27272A] rounded-xl p-3 flex flex-col justify-between gap-3">
+                            <div class="space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <p class="text-[10px] font-mono uppercase text-zinc-500">Agenda Tanggal</p>
+                                        <p id="selectedDateLabel" class="text-xs font-semibold text-zinc-100">26 Nov 2026 (Hari Ini)</p>
+                                    </div>
+                                    <button type="button" onclick="focusQuickAddOnSelectedDate()" class="px-2 py-1 rounded-md bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-[10px] font-mono text-cyan-300">
+                                        + Tugas Tgl Ini
+                                    </button>
+                                </div>
+
+                                <div id="calendarSelectedDateList" class="space-y-2 max-h-[190px] overflow-y-auto pr-1">
+                                    <!-- Rendered by JS -->
+                                </div>
+                            </div>
+
+                            <!-- Other Dates Backlog -->
+                            <div class="pt-2.5 border-t border-[#27272A] space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <p class="text-[10px] font-mono uppercase text-zinc-500">Belum Selesai (Tgl Lain)</p>
+                                    <span id="otherDatesPendingCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[#111113] border border-[#27272A] text-zinc-400">0</span>
+                                </div>
+                                <div id="calendarOtherDatesList" class="space-y-1.5 max-h-[135px] overflow-y-auto pr-1">
+                                    <!-- Rendered by JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- SECTION 3: PUSAT REMINDER TEKNISI (NON-PM EXCEL ENGINE)       -->
+            <!-- ============================================================= -->
+            <section id="panelReminder" class="bg-[#111113] border border-[#27272A] rounded-xl p-4 sm:p-5 space-y-4">
+                <!-- Header & Excel Upload Bar -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#27272A] pb-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="text-sm font-semibold text-zinc-100">Pusat Reminder Teknisi (Khusus Non-PM)</h2>
+                            <span id="activeExcelBadge" class="font-mono text-[11px] px-2 py-0.5 rounded bg-zinc-900 text-cyan-300 border border-[#27272A] inline-flex items-center gap-1.5">
+                                <i data-lucide="file-spreadsheet" class="w-3 h-3"></i>
+                                <span id="activeExcelFilename">Contoh Tarikan.xlsx</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <button onclick="copyAllNonPMRekapWA()" class="px-3 py-1.5 rounded-lg bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400"></i>
+                            <span>Copy Rekap All Teknisi</span>
+                        </button>
+                        <button onclick="resetToDefaultExcel()" title="Reset ke data awal Contoh Tarikan.xlsx" class="px-2.5 py-1.5 rounded-lg bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] text-xs text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5 transition-colors">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            <span class="hidden sm:inline">Reset Default</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Drag & Drop Upload Zone + Live Excel Parsing Summary -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                    <div id="excelDropZone"
+                        ondragover="handleDragOver(event)"
+                        ondragleave="handleDragLeave(event)"
+                        ondrop="handleDrop(event)"
+                        onclick="document.getElementById('excelFileInputMain').click()"
+                        class="lg:col-span-5 cursor-pointer rounded-xl border border-dashed border-[#27272A] hover:border-zinc-500 bg-[#09090B] hover:bg-[#18181B]/50 p-3.5 flex items-center gap-3 transition-colors">
+                        <div class="w-9 h-9 rounded-lg bg-[#111113] border border-[#27272A] flex items-center justify-center text-zinc-300 shrink-0">
+                            <i data-lucide="file-up" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-xs font-medium text-zinc-200 truncate">Upload / Drop file tarikan Sentra Service harian</p>
+                            <p class="text-[11px] text-zinc-500 truncate">Mendukung .xlsx, .xls, .csv • Auto-filter Non-PM</p>
+                        </div>
+                        <input type="file" id="excelFileInputMain" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden">
+                    </div>
+
+                    <!-- Excel Stats Summary -->
+                    <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div class="bg-[#09090B] border border-[#27272A] rounded-xl p-3">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Total Baris File</p>
+                            <p id="statExcelTotal" class="text-base font-mono font-semibold text-zinc-200 mt-0.5">431</p>
+                        </div>
+                        <div class="bg-[#09090B] border border-[#27272A] rounded-xl p-3">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">PM Diabaikan</p>
+                            <p id="statExcelPM" class="text-base font-mono font-semibold text-zinc-500 mt-0.5">290</p>
+                        </div>
+                        <div class="bg-[#09090B] border border-[#27272A] rounded-xl p-3">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Non-PM Aktif</p>
+                            <p id="statExcelActive" class="text-base font-mono font-semibold text-cyan-400 mt-0.5">136</p>
+                        </div>
+                        <div class="bg-[#09090B] border border-[#27272A] rounded-xl p-3">
+                            <p class="text-[10px] font-mono uppercase text-zinc-500">Overdue SLA</p>
+                            <p id="statExcelOverdue" class="text-base font-mono font-semibold text-rose-400 mt-0.5">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Alert Banner for Vacant / Pool Tickets -->
+                <div id="vacantAlertBanner" class="hidden rounded-xl bg-amber-500/10 border border-amber-500/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 text-xs text-amber-200">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0"></i>
+                        <span id="vacantAlertText">Akun pool (.tech) & Vacant otomatis diabaikan.</span>
+                    </div>
+                </div>
+
+                <!-- Search & Multi-Filter Bar -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+                    <div class="md:col-span-4 relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="remSearchInput" oninput="renderReminderHub()" placeholder="Cari teknisi, merchant, TID, atau no tiket..."
+                            class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] focus:border-zinc-500 focus:outline-none text-xs text-zinc-100 placeholder-zinc-600">
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <select id="remServicePointFilter" onchange="renderReminderHub()" class="w-full px-3 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] focus:border-zinc-500 focus:outline-none text-xs text-zinc-200">
+                            <option value="ALL">Semua Service Point / Area</option>
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <select id="remCategoryFilter" onchange="renderReminderHub()" class="w-full px-3 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] focus:border-zinc-500 focus:outline-none text-xs text-zinc-200">
+                            <option value="ALL">Semua Non-PM</option>
+                            <option value="IS">IS (Install)</option>
+                            <option value="WD">WD (Withdrawal)</option>
+                            <option value="CM">CM (Corrective)</option>
+                            <option value="RP">RP (Replacement)</option>
+                            <option value="SP">SP (Support)</option>
+                            <option value="PP2">PP2</option>
+                            <option value="FK">FK</option>
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <select id="remStatusFilter" onchange="renderReminderHub()" class="w-full px-3 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] focus:border-zinc-500 focus:outline-none text-xs text-zinc-200">
+                            <option value="ALL">Semua Status Aktif</option>
+                            <option value="OVERDUE">Overdue SLA (&lt; 26 Nov)</option>
+                            <option value="REVISIT">Revisit (Kendala Lapangan)</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="UNPINGED">Belum Di-ping Hari Ini</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Grouped Technician Cards Container -->
+                <div id="technicianGroupsContainer" class="space-y-3">
+                    <!-- Rendered by JS -->
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MINIMALIST TOAST NOTIFICATION                                         -->
+    <!-- ===================================================================== -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-16 opacity-0 pointer-events-none transition-all duration-200">
+        <div class="bg-[#18181B] border border-[#27272A] px-3.5 py-2.5 rounded-xl shadow-xl flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <div>
+                <p id="toastTitle" class="text-xs font-medium text-zinc-100">Berhasil</p>
+                <p id="toastMessage" class="text-[11px] text-zinc-400">Perubahan disimpan.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. UNIFIED STATE & REAL EXCEL DATA (`Contoh Tarikan.xlsx`)
+        // =========================================================================
+        const TODAY_ISO = '2026-11-26';
+        const STORAGE_KEY = 'leader_ops_workspace_v4';
+
+        // Active Non-PM rows extracted from `Contoh Tarikan.xlsx` (excluding .tech & Vacant accounts)
+        // Format: [ticketNo, category, customer, tid, merchant, kota, servicePoint, teknisi, status, sla, catatanKunjungan]
+        const DEFAULT_RAW_NON_PM = [
+            ["MTI ANDROID_IS_091126_081810_8895194","IS","MTI Android","86998752","VC01 ALFAMART TERISI","Indramayu (Kab)","01 Cirebon","richie.kresno","Revisit","2026-11-17 00:59","Kabel ECR Belum Tersedia"],
+            ["FLIP_IS_191126_143031_8908544","IS","flip","ygGQD0106503973","warung asmu","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-20 23:59",""],
+            ["FLIP_IS_041126_103002_8890954","IS","flip","cWRxL5546241019","AYAM LAOS PAK DE PEKAYON","Bekasi","01 Bekasi","chondro.wisnu","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890969","IS","flip","yebYa3742114098","PENJAHIT STAR JEANS","Bekasi","01 Bekasi","chondro.wisnu","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890959","IS","flip","TsQOY9101944005","SOP Buah Lala Zidan","Bekasi","01 Bekasi","chondro.wisnu","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_221126_094316_8910596","IS","flip","scPUx0665288217","Warung Ahmad","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910544","IS","flip","SiqqP1648447445","Warung Ramdhan","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910611","IS","flip","zzhMP4920386377","Warung Eja","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910634","IS","flip","VIAhL8057131774","Toko Kelontong Sinar Indah","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910546","IS","flip","gGSER0747629921","Toko fauzi linggarsari","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910583","IS","flip","GrXRB0741462326","AIRRAI SB 5","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910638","IS","flip","zVbjc8595357183","Warung Dani","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910630","IS","flip","NWSBk3167954742","lima cell sukatani","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910555","IS","flip","vnsmW6825027042","warung teh ika waringinkarya","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910608","IS","flip","xLQbs1718023082","Warung Babeh Berak","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910615","IS","flip","JMfam8015950959","Buled Barber","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910623","IS","flip","PTExE6144660330","ASK CELL CIAMPEL","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910610","IS","flip","LEywB4923148120","Warung Fahmi Cell","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910589","IS","flip","jrnrf2824149990","Panggang ayam ceu emih","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910569","IS","flip","bTSAf7565385026","fajar cell kertawaluya","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_191126_143031_8908547","IS","flip","paVkm1967126295","lotek dan karedok tuti","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-20 23:59",""],
+            ["FLIP_IS_221126_094316_8910613","IS","flip","edxWg7067065822","TOKO SEMBAKO ABIL","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910606","IS","flip","ZtWvK3991967311","Warung Doni","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910609","IS","flip","SBbFt8990420437","WARUNG SEMBAKO EMAK BEDAH","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910588","IS","flip","qqMds7696621041","Sembako Andrian Cell 2 Sumur Bandung","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910586","IS","flip","JqcCQ1134233743","pangkas rambut clasik","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910576","IS","flip","KDnzM8017626166","Wr rediana","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910570","IS","flip","yliuB4760035807","KHALIFAH CELL PULOJAYA","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910571","IS","flip","WkZVL2838448567","Banyu mili","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910554","IS","flip","JguWi2956071364","Donat kentang teh aty","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910553","IS","flip","OtLSW3721710251","toko bilqis ciwaringin","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910575","IS","flip","HiVGW9889811847","prayoga cell sumurgede","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_231126_091326_8910831","IS","flip","IRpZL2191694190","DS CELL GEMBONGAN","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_221126_094316_8910632","IS","flip","NIMfz3543133234","AMALIA CELL RAGOG","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910616","IS","flip","wpSlI6206238764","Warung parapatan","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910600","IS","flip","xLLKA9481735116","Wr warkopa","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910578","IS","flip","UFAWQ1989393317","Es buah segar arsya","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910560","IS","flip","nduyw7166060595","Adnan fotocopy digital","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910550","IS","flip","mNPMq7167892783","Jay cell dua ciwaringin","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910549","IS","flip","uPApH1049918445","WarNas Sunda Phasa","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_221126_094316_8910548","IS","flip","TTAfl8774544029","Warung Jajanan","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-23 23:59",""],
+            ["FLIP_IS_041126_103002_8890911","IS","flip","NyjGB7280411078","TOKO SEMBAKO EKA TELAGASARI","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_231126_091326_8910816","IS","flip","yFUFQ2322106139","Aqil cell ciparay","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910829","IS","flip","rLiGj3455092927","TOKO SEMBAKO HENDRA","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910835","IS","flip","BkDTa7116129809","Rizky cell mekarsari","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910837","IS","flip","Nnnzu3578605780","PINCURAN AMEH 02","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910818","IS","flip","TIZFL1208402535","Manu Celuler","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905550","WD","bri bit","G204907122","YANTO SEAFOOD LAMONGAN INDUK Depan Perhutani, Depan Kantor Perhutani","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["FLIP_IS_041126_103002_8890928","IS","flip","RomeG3764100183","Retail jajanan mamah uwi 234","Bekasi","01 Bekasi","rizki.bagaskoro","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890894","IS","flip","UNwdK6436451089","Warkop Retail Pancong Balap Destri 001","Bekasi","01 Bekasi","rizki.bagaskoro","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890973","IS","flip","eQJip1743172730","Warung rizal ai II","Bekasi","01 Bekasi","rizki.bagaskoro","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890974","IS","flip","rdbuk6992353128","ES DAWET IRENG MBAK SRI JKMG2","Bekasi","01 Bekasi","chondro.wisnu","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890919","IS","flip","WnayZ2418371775","WARUNG SEMBAKO FAHLUL","Bekasi","01 Bekasi","chondro.wisnu","In Progress","2026-11-05 23:59",""],
+            ["BNI_RP_221126_123030_8910677","RP","bni","51552103","Toko nayra","Karawang (Kab)","01 HUB Cilamaya","dimas.juliyanto","Revisit","2026-11-24 23:59","Kabel ECR Belum Tersedia"],
+            ["FLIP_IS_041126_103002_8890922","IS","flip","mQXYn4863624443","Mie ayam MM","Bekasi","01 Bekasi","rizki.bagaskoro","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890972","IS","flip","pVUfu5942890307","WARUNG JAJANAN IQBAL JATIMAKMUR","Bekasi","01 Bekasi","chondro.wisnu","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_231126_091326_8910830","IS","flip","bKvbY0249576200","Warung jajanan widia","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910836","IS","flip","strdE2076324336","MAJU JAYA CELL PAWARENGAN","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910817","IS","flip","IGVVS4040912198","FITRI CELL CIGEMBOL","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910839","IS","flip","xhBVv6050349131","Warung teh safa","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910823","IS","flip","kuSiB5916183484","Warung Ijo","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910832","IS","flip","Yuqbo4068361984","RAVA CELL KARAWANG","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["BNI_IS_241126_205636_8912045","IS","bni","51566103","One Master","Karawang (Kab)","01 HUB Cilamaya","dimas.juliyanto","Revisit","2026-11-27 23:59","Kabel ECR Belum Tersedia"],
+            ["FLIP_IS_231126_091326_8910819","IS","flip","ulUKs4207538753","TOKO SEMBAKO PAK DEDI","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_041126_103002_8890942","IS","flip","rLriX1319894023","TELUR CAHAYA STORE","Bekasi","01 Bekasi","hendra.ardi","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_231126_091326_8910833","IS","flip","MzuIw7857009468","TOKO SEMBAKO ROBANI","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910827","IS","flip","PLctv3585234716","Warung yusika","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["MTI ANDROID_CM_251126_091554_8912091","CM","MTI Android","76901159","V169 ALFAMART KI SABALANANG BARU","Cirebon (Kab)","01 Cirebon","richie.kresno","In Progress","2026-11-26 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905635","WD","bri bit","G529158134","Cobek Pecak","Kabupaten Probolinggo","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905614","WD","bri bit","G856868462","Jagat Kopi, KUNINGAN","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905534","WD","bri bit","G178696318","Konter umma cell 3, PBDLN","Kabupaten Cirebon","01 Cirebon","adang.kustiawan","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905541","WD","bri bit","G342999738","YANTO Seafood Lamongan PEPABRI, Di Dalam Halaman PEPABRI","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["MTI ANDROID_WD_251126_161801_8912730","WD","MTI Android","79842150","MAJALENGKA MART","Majalengka (Kab)","01 HUB Majalengka","adhitya.pratama","In Progress","2026-11-26 23:59",""],
+            ["CASHUP_IS_251126_104519_8912184","IS","cashUP","36146745","XBANGUNAN GRIYA FAMILY","BEKASI","01 Bekasi","rizki.bagaskoro","Revisit","2026-11-26 23:59","Kabel ECR Belum Tersedia"],
+            ["CASHUP_IS_251126_104519_8912185","IS","cashUP","36542417","XBANGUNAN UJUNG HARAPAN","BEKASI","01 Bekasi","hendra.ardi","Revisit","2026-11-26 23:59","Kabel ECR Belum Tersedia"],
+            ["BRI BIT_WD_171126_135042_8905592","WD","bri bit","G401086721","Muadz Fried chicken, CIDAHU","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","Revisit","2026-11-19 23:59","Menunggu Konfirmasi Owner Merchant"],
+            ["BRI BIT_WD_171126_135042_8905648","WD","bri bit","G812548230","BRILINK DZUAN CELL, CBRM","Kabupaten Kuningan","01 HUB Kuningan","regi.rahmatullah","Revisit","2026-11-19 23:59","Menunggu Konfirmasi Owner Merchant"],
+            ["MTI ANDROID_RP_251126_221513_8912902","RP","MTI Android","87210555","C698 ALFAMART KARANGPAWITAN","Karawang (Kab)","01 HUB Karawang","yusup.maulana3","In Progress","2026-11-27 23:59",""],
+            ["MTI ANDROID_CM_251126_225705_8912909","CM","MTI Android","84577962","CI98 ALFAMART RAYA JAGAWANA","Bekasi (Kab)","01 Bekasi","rizki.bagaskoro","In Progress","2026-11-26 23:59",""],
+            ["BNI_IS_241126_205636_8912043","IS","bni","51565903","Vindo celluler","Karawang (Kab)","01 HUB Cilamaya","dimas.juliyanto","Revisit","2026-11-27 23:59","Kabel ECR Belum Tersedia"],
+            ["BNI_IS_241126_205636_8912044","IS","bni","51566003","UPAP SMK IPTEK","Karawang (Kab)","01 HUB Cilamaya","dimas.juliyanto","Revisit","2026-11-27 23:59","Kabel ECR Belum Tersedia"],
+            ["BRI BIT_WD_171126_135042_8905607","WD","bri bit","G237871410","BFC Tuk, TNGH TN","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905599","WD","bri bit","G838718023","Toko Rizki 3, WERU","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905596","WD","bri bit","G813572031","Jus Dan Coffee Hareudang, awirarangan","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["SHOPEE - MMS_PP2_251126_173713_8912839","PP2","shopee - mms","23425260","Solaria - Grage Mall Cirebon","Kota Cirebon","01 Cirebon","fahri.muhammad","In Progress","2026-11-27 23:59",""],
+            ["SHOPEE - MMS_PP2_251126_173713_8912818","PP2","shopee - mms","21272802","Solaria Superindo Grage Mall Cirebon","Kota Cirebon","01 Cirebon","fahri.muhammad","In Progress","2026-11-27 23:59",""],
+            ["MTI ANDROID_RP_241126_210800_8912052","RP","MTI Android","87198520","C847 ALFAMART AR HAKIM KRW","Karawang (Kab)","01 HUB Karawang","yusup.maulana3","Revisit","2026-11-26 23:59","Menunggu Konfirmasi Bank"],
+            ["FLIP_IS_041126_103002_8890915","IS","flip","Lbvzh4666904810","Warkop UU","Bekasi","01 Bekasi","chondro.wisnu","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_171126_110819_8905447","IS","flip","rDSrG8853059250","KIOS AHSAN CELL BKS","Bekasi","01 Bekasi","rizki.bagaskoro","Revisit","2026-11-18 23:59","Menunggu Konfirmasi Owner Merchant"],
+            ["BRI BIT_WD_171126_135042_8905543","WD","bri bit","G779334078","Saung Nyugemakeun, Jl Pejagalan Jungjang","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905552","WD","bri bit","G933099239","Nasi Goreng Fantasi 2 Veteran, Kuningan,Kuningan,Jawabarat","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905571","WD","bri bit","G332342892","Mie Jagoan & Mr.Ayam, KUNINGAN","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905586","WD","bri bit","G310261159","ayam geprek kadari, Dusun Manis","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905593","WD","bri bit","G736578071","warung snack pak zaki, KUNINGAN","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905609","WD","bri bit","G933717095","Kantin Adi OO, KUNINGAN","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905615","WD","bri bit","G917154487","seblak dan spageti mas hen, DKPNTNG","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905617","WD","bri bit","G733543361","Mie Aceh Cek Mat","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905619","WD","bri bit","G310814568","Hade Kopi Indonesia, KEJAKSAN","Kota Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905620","WD","bri bit","G468358696","Srikandi Cell, Palimanan","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905622","WD","bri bit","G677064090","Sumber Rezeki Ponsel, PKLPN","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905637","WD","bri bit","G724276607","Seblak Sultan, Stadion Bima Jl Yudhasari II","Kabupaten Kuningan","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905652","WD","bri bit","G748281406","TOKO MEZKIA RAYA, Grosir","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905610","WD","bri bit","G407643252","WITJILL STREET BARBEQUE, Pekalipan","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905562","WD","bri bit","G422829535","Espe Angkringan, Kuningan","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905618","WD","bri bit","G379058563","SEBLAK BANDUNG TEH LIN, CIDENG","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905625","WD","bri bit","G882562299","Agung Wijaya cell, KLNGNN","Kabupaten Cirebon","01 Cirebon","richie.kresno","In Progress","2026-11-19 23:59",""],
+            ["FLIP_IS_231126_091326_8910828","IS","flip","pjIFp1236066184","Warung jajanan yuni","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["FLIP_IS_231126_091326_8910820","IS","flip","DABsj9626144785","WARKOP POJOK CB 2","Karawang","01 HUB Karawang","sahrul.roji","In Progress","2026-11-24 23:59",""],
+            ["MTI ANDROID_RP_251126_221513_8912905","RP","MTI Android","87231006","1JL4 ALFAMART CILEBAR","Karawang (Kab)","01 HUB Karawang","yusup.maulana3","In Progress","2026-11-27 23:59",""],
+            ["BRI BIT_WD_171126_135042_8905557","WD","bri bit","G985045506","TOKO MELI, Grosir","Kabupaten Indramayu","01 HUB Indramayu","wahyudi.wahyudi_3","Revisit","2026-11-19 23:59","Menunggu Konfirmasi Owner Merchant"],
+            ["BRI BIT_WD_171126_135042_8905559","WD","bri bit","G939703362","laundry","Kabupaten Kuningan","01 HUB Kuningan","ayief.syuhada","Revisit","2026-11-19 23:59","Menunggu Konfirmasi Owner Merchant"],
+            ["MTI ANDROID_CM_251126_155456_8912713","CM","MTI Android","74735932","CH87 ALFAMART SUKABUNGAH","Bekasi (Kab)","01 Bekasi","rizki.bagaskoro","Revisit","2026-11-25 23:59","Menunggu Konfirmasi Owner Merchant"],
+            ["MTI ANDROID_SP_261126_062406_8914134","SP","MTI Android","82655057","BACKUP 1JZ1 FRC 5","Karawang (Kab)","01 HUB Karawang","yusup.maulana3","In Progress","2026-12-01 23:59",""],
+            ["FLIP_IS_041126_103002_8890947","IS","flip","CLhIa0425134685","TOKO SEMBAKO ASIMA","Bekasi","01 Bekasi","rizki.bagaskoro","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890933","IS","flip","gQUfe4037310478","TOKO TETEH HERMA","Bekasi","01 Bekasi","rizki.bagaskoro","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890948","IS","flip","aEdjy3246523973","Toko Retail Sembako Mawar GA","Bekasi","01 Bekasi","rizki.bagaskoro","In Progress","2026-11-05 23:59",""],
+            ["FLIP_IS_041126_103002_8890943","IS","flip","UvxkY9099430148","Warung Sate Rifai 02","Bekasi","01 Bekasi","rizki.bagaskoro","In Progress","2026-11-05 23:59",""]
+        ];
+
+        // Convert Excel serial date numbers (e.g. 46352.99998842592) into readable YYYY-MM-DD HH:mm
+        function formatExcelDateValue(val) {
+            if (val === null || val === undefined || val === '') return '';
+            if (val instanceof Date && !isNaN(val)) {
+                const y = val.getFullYear();
+                const m = String(val.getMonth() + 1).padStart(2, '0');
+                const d = String(val.getDate()).padStart(2, '0');
+                const hh = String(val.getHours()).padStart(2, '0');
+                const mm = String(val.getMinutes()).padStart(2, '0');
+                return `${y}-${m}-${d} ${hh}:${mm}`;
+            }
+
+            const num = typeof val === 'number' ? val : (!isNaN(Number(val)) && String(val).trim() !== '' ? Number(val) : NaN);
+            if (!isNaN(num) && num > 25000 && num < 100000) {
+                // Excel serial date epoch: Dec 30, 1899
+                const totalSeconds = Math.round(num * 86400);
+                const days = Math.floor(totalSeconds / 86400);
+                const remSeconds = totalSeconds % 86400;
+                const utcMs = Date.UTC(1899, 11, 30) + days * 86400000 + remSeconds * 1000;
+                const dt = new Date(utcMs);
+                const y = dt.getUTCFullYear();
+                const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+                const d = String(dt.getUTCDate()).padStart(2, '0');
+                const hh = String(dt.getUTCHours()).padStart(2, '0');
+                const mm = String(dt.getUTCMinutes()).padStart(2, '0');
+                return `${y}-${m}-${d} ${hh}:${mm}`;
+            }
+
+            return String(val).trim();
+        }
+
+        function isIgnoredTechAccount(techName) {
+            const lower = String(techName || '').trim().toLowerCase();
+            return !lower || lower === 'vacant' || lower.endsWith('.tech') || lower.includes('pool');
+        }
+
+        function mapRawToTickets(rawArray) {
+            return rawArray
+                .filter(r => !isIgnoredTechAccount(r[7]))
+                .map((r, idx) => ({
+                    id: 'tkt-' + idx + '-' + r[0],
+                    ticketNo: String(r[0] || '').replace(/^'+/, ''),
+                    category: String(r[1] || '').trim().toUpperCase(),
+                    customer: String(r[2] || '').trim(),
+                    tid: String(r[3] || '').replace(/^'+/, '').trim(),
+                    merchant: String(r[4] || '').trim(),
+                    kota: String(r[5] || '').trim(),
+                    servicePoint: String(r[6] || '').trim(),
+                    teknisi: String(r[7] || '').trim(),
+                    status: String(r[8] || 'In Progress').trim(),
+                    sla: formatExcelDateValue(r[9]),
+                    note: String(r[10] || '').trim(),
+                    markedDone: false
+                }));
+        }
+
+        // Default Personal Team Leader Tasks (Syncs To-Do List <-> Personal TL Calendar)
+        const DEFAULT_LEADER_TASKS = [
+            {
+                id: 'tl-1',
+                title: 'QC tiket Sentra Service batch pagi (cek foto struk & signage)',
+                category: 'QC',
+                priority: 'high',
+                dueDate: '2026-11-26',
+                done: false
+            },
+            {
+                id: 'tl-2',
+                title: 'Reassign 5 tiket Vacant & 11 tiket bekasi01.tech ke teknisi Bekasi',
+                category: 'Escalation',
+                priority: 'high',
+                dueDate: '2026-11-26',
+                done: false
+            },
+            {
+                id: 'tl-3',
+                title: 'Rekap stok buffer AXIUM DX8000 & Move 2500 SP 01 Cirebon',
+                category: 'Logistik/Stok',
+                priority: 'high',
+                dueDate: '2026-11-26',
+                done: false
+            },
+            {
+                id: 'tl-4',
+                title: 'Follow-up kabel ECR untuk 5 tiket Revisit (Karawang, Indramayu, Bekasi)',
+                category: 'Logistik/Stok',
+                priority: 'medium',
+                dueDate: '2026-11-27',
+                done: false
+            },
+            {
+                id: 'tl-5',
+                title: 'Cek laporan thermal & petty cash Bekasi–Karawang',
+                category: 'Admin/Laporan',
+                priority: 'medium',
+                dueDate: '2026-11-27',
+                done: false
+            },
+            {
+                id: 'tl-6',
+                title: 'Audit SLA CM & WD minggu lalu area Kuningan & Cirebon (overdue)',
+                category: 'QC',
+                priority: 'high',
+                dueDate: '2026-11-25',
+                done: false
+            },
+            {
+                id: 'tl-7',
+                title: 'Briefing pagi & pembagian rute kunjungan teknisi area',
+                category: 'Admin/Laporan',
+                priority: 'medium',
+                dueDate: '2026-11-26',
+                done: true
+            }
+        ];
+
+        // Application Persistent State
+        let appState = {
+            excelFilename: 'Contoh Tarikan.xlsx',
+            excelStats: { totalRows: 431, pmIgnored: 290, nonPmDone: 5 },
+            nonPmTickets: mapRawToTickets(DEFAULT_RAW_NON_PM),
+            pingedTechs: {}, // { 'sahrul.roji': '09:30' }
+            expandedTechs: {}, // { 'sahrul.roji': true }
+            leaderTasks: DEFAULT_LEADER_TASKS
+        };
+
+        // UI View State
+        let activeTab = 'overview'; // 'overview' | 'todo' | 'calendar' | 'reminder'
+        let todoFilter = 'all';
+        let calYear = 2026;
+        let calMonth = 10; // November 2026
+        let selectedDate = TODAY_ISO;
+
+        // =========================================================================
+        // 2. INITIALIZATION & LOCALSTORAGE PERSISTENCE
+        // =========================================================================
+        window.onload = function () {
+            loadFromStorage();
+            populateServicePointDropdown();
+            renderAll();
+            lucide.createIcons();
+        };
+
+        function loadFromStorage() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.nonPmTickets)) {
+                        appState = { ...appState, ...parsed };
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal memuat localStorage:', e);
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Gagal menyimpan localStorage:', e);
+            }
+        }
+
+        function resetToDefaultExcel() {
+            appState.excelFilename = 'Contoh Tarikan.xlsx';
+            appState.excelStats = { totalRows: 431, pmIgnored: 290, nonPmDone: 5, poolIgnored: 16 };
+            appState.nonPmTickets = mapRawToTickets(DEFAULT_RAW_NON_PM);
+            appState.pingedTechs = {};
+            appState.expandedTechs = {};
+            saveToStorage();
+            populateServicePointDropdown();
+            renderAll();
+            showToast('Reset Berhasil', 'Kembali menggunakan data Contoh Tarikan.xlsx (akun .tech diabaikan).');
+        }
+
+        function renderAll() {
+            updateMetricsAndBadges();
+            renderLeaderTodoList();
+            renderCalendar();
+            renderCalendarDetails();
+            renderReminderHub();
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 3. EXCEL UPLOAD & AUTO NON-PM FILTERING ENGINE (SHEETJS)
+        // =========================================================================
+        function handleDragOver(e) {
+            e.preventDefault();
+            document.getElementById('excelDropZone').classList.add('border-cyan-400', 'bg-[#18181B]');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            document.getElementById('excelDropZone').classList.remove('border-cyan-400', 'bg-[#18181B]');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            document.getElementById('excelDropZone').classList.remove('border-cyan-400', 'bg-[#18181B]');
+            const file = e.dataTransfer?.files?.[0];
+            if (file) processExcelFile(file);
+        }
+
+        function handleExcelUpload(e) {
+            const file = e.target?.files?.[0];
+            if (file) processExcelFile(file);
+            e.target.value = '';
+        }
+
+        function processExcelFile(file) {
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Belum Siap', 'SheetJS belum termuat, periksa koneksi internet.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheetName = workbook.SheetNames.includes('Lembar1') ? 'Lembar1' : workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[sheetName];
+
+                    // Read as 2D array first so we can auto-detect the real header row even if there are title rows above
+                    const matrix = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+                    if (!matrix.length) {
+                        showToast('File Kosong', 'Tidak ada data ditemukan pada sheet pertama.');
+                        return;
+                    }
+
+                    let headerRowIndex = 0;
+                    for (let r = 0; r < Math.min(matrix.length, 15); r++) {
+                        const rowStr = matrix[r].map(c => String(c || '').trim().toLowerCase()).join('|');
+                        if (rowStr.includes('tiket') || rowStr.includes('teknisi') || rowStr.includes('merchant') || rowStr.includes('tid')) {
+                            headerRowIndex = r;
+                            break;
+                        }
+                    }
+
+                    const rawHeaders = matrix[headerRowIndex].map(h => String(h || '').trim().toLowerCase());
+                    const rows = [];
+                    for (let r = headerRowIndex + 1; r < matrix.length; r++) {
+                        const rowArr = matrix[r];
+                        if (!rowArr || !rowArr.some(cell => String(cell || '').trim() !== '')) continue;
+                        const obj = {};
+                        rawHeaders.forEach((h, cIdx) => {
+                            if (h) obj[h] = rowArr[cIdx] !== undefined ? rowArr[cIdx] : '';
+                        });
+                        rows.push(obj);
+                    }
+
+                    if (!rows.length) {
+                        showToast('File Kosong', 'Tidak ada baris data setelah baris header.');
+                        return;
+                    }
+
+                    let pmIgnored = 0;
+                    let nonPmDone = 0;
+                    let poolIgnored = 0;
+                    const activeNonPm = [];
+
+                    const completedStatuses = ['done', 'close', 'closed', 'cancel', 'cancelled', 'selesai', 'complete', 'completed'];
+
+                    rows.forEach((row, idx) => {
+                        // Flexible exact + partial column header matching
+                        const getCol = (exactCandidates, partialCandidates = []) => {
+                            const keys = Object.keys(row);
+                            for (const key of keys) {
+                                if (exactCandidates.includes(key)) return row[key];
+                            }
+                            for (const key of keys) {
+                                if (partialCandidates.some(p => key.includes(p))) return row[key];
+                            }
+                            return '';
+                        };
+
+                        const ticketNo = String(getCol(
+                            ['nomor tiket', 'no tiket', 'no. tiket', 'ticket', 'ticket no', 'ticket number', 'jo', 'no jo'],
+                            ['tiket', 'ticket']
+                        )).replace(/^'+/, '').trim();
+
+                        let category = String(getCol(
+                            ['category', 'kategori', 'type', 'jenis', 'job type', 'jenis pekerjaan'],
+                            ['category', 'kategori']
+                        )).trim().toUpperCase();
+
+                        // Fallback: extract category from ticket number pattern e.g. MTI ANDROID_IS_... or BNI_RP_...
+                        if (!category && ticketNo.includes('_')) {
+                            const parts = ticketNo.split('_');
+                            if (parts[1] && parts[1].length <= 5) {
+                                category = parts[1].toUpperCase();
+                            }
+                        }
+
+                        const customer = String(getCol(
+                            ['customer', 'bank', 'client', 'principal'],
+                            ['customer', 'bank']
+                        )).trim();
+
+                        const tid = String(getCol(
+                            ['tid', 'terminal id', 'terminal_id'],
+                            ['tid']
+                        )).replace(/^'+/, '').trim();
+
+                        const merchant = String(getCol(
+                            ['nama merchant', 'merchant', 'merchant name', 'nama toko'],
+                            ['merchant']
+                        )).trim();
+
+                        const kota = String(getCol(
+                            ['kota', 'city', 'kabupaten', 'kota/kab'],
+                            ['kota', 'city']
+                        )).trim();
+
+                        const servicePoint = String(getCol(
+                            ['service point', 'sp', 'hub', 'area', 'wilayah'],
+                            ['service point', 'hub']
+                        )).trim();
+
+                        const teknisi = String(getCol(
+                            ['teknisi', 'nama teknisi', 'username teknisi', 'technician', 'technician name', 'pic', 'pic teknisi', 'engineer', 'assigned to', 'user'],
+                            ['teknisi', 'technician', 'engineer']
+                        )).trim();
+
+                        const status = String(getCol(
+                            ['status', 'ticket status', 'status tiket', 'status jo'],
+                            ['status']
+                        ) || 'In Progress').trim();
+
+                        const rawSla = getCol(
+                            ['sla', 'due date', 'target sla', 'batas sla', 'sla date'],
+                            ['sla']
+                        );
+                        const sla = formatExcelDateValue(rawSla);
+
+                        const note = String(getCol(
+                            ['catatan kunjungan', 'catatan', 'remark', 'remarks', 'keterangan', 'note', 'notes'],
+                            ['catatan', 'remark', 'keterangan']
+                        )).trim();
+
+                        if (!ticketNo && !merchant && !tid) return;
+
+                        if (category === 'PM' || category === 'PREVENTIVE MAINTENANCE') {
+                            pmIgnored++;
+                            return;
+                        }
+
+                        if (completedStatuses.includes(status.toLowerCase())) {
+                            nonPmDone++;
+                            return;
+                        }
+
+                        // Ignore .tech pool accounts and Vacant tickets
+                        if (isIgnoredTechAccount(teknisi)) {
+                            poolIgnored++;
+                            return;
+                        }
+
+                        activeNonPm.push({
+                            id: 'tkt-' + idx + '-' + (ticketNo || Date.now()),
+                            ticketNo: ticketNo || `TKT-${idx + 1}`,
+                            category: category || 'NON-PM',
+                            customer,
+                            tid,
+                            merchant: merchant || '(Tanpa Nama Merchant)',
+                            kota,
+                            servicePoint: servicePoint || 'Unassigned SP',
+                            teknisi,
+                            status,
+                            sla,
+                            note,
+                            markedDone: false
+                        });
+                    });
+
+                    appState.excelFilename = file.name;
+                    appState.excelStats = {
+                        totalRows: rows.length,
+                        pmIgnored,
+                        nonPmDone,
+                        poolIgnored
+                    };
+                    appState.nonPmTickets = activeNonPm;
+                    appState.pingedTechs = {};
+                    appState.expandedTechs = {};
+
+                    saveToStorage();
+                    populateServicePointDropdown();
+                    switchTab('reminder');
+                    renderAll();
+
+                    const uniqueTechCount = new Set(activeNonPm.map(t => t.teknisi)).size;
+                    showToast(
+                        `Berhasil Memuat ${file.name}`,
+                        `${activeNonPm.length} tiket Non-PM aktif untuk ${uniqueTechCount} teknisi (${poolIgnored} akun .tech/Vacant diabaikan).`
+                    );
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal Membaca Excel', 'Pastikan format kolom sesuai tarikan Sentra Service.');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function populateServicePointDropdown() {
+            const select = document.getElementById('remServicePointFilter');
+            const currentVal = select.value;
+            const uniqueSPs = [...new Set(appState.nonPmTickets.map(t => t.servicePoint).filter(Boolean))].sort();
+            select.innerHTML = `<option value="ALL">Semua Service Point (${uniqueSPs.length})</option>` +
+                uniqueSPs.map(sp => `<option value="${sp}">${sp}</option>`).join('');
+            if (uniqueSPs.includes(currentVal)) select.value = currentVal;
+        }
+
+        function isOverdueSLA(slaStr) {
+            if (!slaStr) return false;
+            const datePart = slaStr.split(' ')[0];
+            if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+                return datePart < TODAY_ISO;
+            }
+            return false;
+        }
+
+        // =========================================================================
+        // 4. SIDEBAR COLLAPSE & TAB NAVIGATION
+        // =========================================================================
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const icon = document.getElementById('sidebarToggleIcon');
+            const labels = document.querySelectorAll('.sidebar-label');
+            const isCollapsed = sidebar.getAttribute('data-collapsed') === 'true';
+
+            if (!isCollapsed) {
+                sidebar.style.width = '68px';
+                sidebar.setAttribute('data-collapsed', 'true');
+                labels.forEach(el => el.classList.add('hidden'));
+                icon.setAttribute('data-lucide', 'panel-left-open');
+            } else {
+                sidebar.style.width = '240px';
+                sidebar.setAttribute('data-collapsed', 'false');
+                labels.forEach(el => el.classList.remove('hidden'));
+                icon.setAttribute('data-lucide', 'panel-left-close');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleMobileSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            toggleMobileSidebar(false);
+
+            const titles = {
+                overview: 'Overview Workspace',
+                todo: 'To-Do List Leader',
+                calendar: 'Kalender Tugas Saya',
+                reminder: 'Pusat Reminder Teknisi (Khusus Non-PM)'
+            };
+            document.getElementById('pageTitle').textContent = titles[tab];
+
+            ['overview', 'todo', 'calendar', 'reminder'].forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                const icon = btn.querySelector('i');
+                if (t === tab) {
+                    btn.className = 'nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium bg-[#18181B] text-white border border-[#27272A] transition-colors';
+                    if (icon) icon.classList.add('text-cyan-400');
+                } else {
+                    btn.className = 'nav-item w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-100 hover:bg-[#18181B]/70 border border-transparent transition-colors';
+                    if (icon) icon.classList.remove('text-cyan-400');
+                }
+            });
+
+            const leaderGrid = document.getElementById('leaderSectionGrid');
+            const panelTodo = document.getElementById('panelTodo');
+            const panelCalendar = document.getElementById('panelCalendar');
+            const panelReminder = document.getElementById('panelReminder');
+
+            leaderGrid.classList.remove('hidden');
+            panelTodo.classList.remove('hidden', 'xl:col-span-5', 'xl:col-span-12');
+            panelCalendar.classList.remove('hidden', 'xl:col-span-7', 'xl:col-span-12');
+            panelReminder.classList.remove('hidden');
+
+            if (tab === 'overview') {
+                panelTodo.classList.add('xl:col-span-5');
+                panelCalendar.classList.add('xl:col-span-7');
+            } else if (tab === 'todo') {
+                panelTodo.classList.add('xl:col-span-12');
+                panelCalendar.classList.add('hidden');
+                panelReminder.classList.add('hidden');
+            } else if (tab === 'calendar') {
+                panelCalendar.classList.add('xl:col-span-12');
+                panelTodo.classList.add('hidden');
+                panelReminder.classList.add('hidden');
+            } else if (tab === 'reminder') {
+                leaderGrid.classList.add('hidden');
+            }
+        }
+
+        function updateMetricsAndBadges() {
+            const pendingTasks = appState.leaderTasks.filter(t => !t.done).length;
+            const activeTickets = appState.nonPmTickets.filter(t => !t.markedDone && !isIgnoredTechAccount(t.teknisi));
+            const overdueCount = activeTickets.filter(t => isOverdueSLA(t.sla)).length;
+
+            document.getElementById('navBadgeTodo').textContent = pendingTasks;
+            document.getElementById('navBadgeCal').textContent = pendingTasks;
+            document.getElementById('navBadgeRem').textContent = activeTickets.length;
+
+            document.getElementById('topStatTasks').textContent = `${pendingTasks} belum selesai`;
+            document.getElementById('topStatReminders').textContent = `${activeTickets.length} tiket`;
+
+            document.getElementById('activeExcelFilename').textContent = appState.excelFilename;
+            document.getElementById('statExcelTotal').textContent = appState.excelStats.totalRows;
+            document.getElementById('statExcelPM').textContent = appState.excelStats.pmIgnored;
+            document.getElementById('statExcelActive').textContent = activeTickets.length;
+            document.getElementById('statExcelOverdue').textContent = overdueCount;
+
+            const banner = document.getElementById('vacantAlertBanner');
+            banner.classList.add('hidden');
+        }
+
+        // =========================================================================
+        // 5. MODULE 1: TO-DO LIST LEADER
+        // =========================================================================
+        function setTodoFilter(filter) {
+            todoFilter = filter;
+            ['all', 'pending', 'today', 'done'].forEach(f => {
+                const btn = document.getElementById(`todoTab-${f}`);
+                btn.className = f === filter
+                    ? 'flex-1 py-1.5 rounded-md text-[11px] font-medium bg-[#18181B] text-zinc-100 transition-colors'
+                    : 'flex-1 py-1.5 rounded-md text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors';
+            });
+            renderLeaderTodoList();
+            lucide.createIcons();
+        }
+
+        function renderLeaderTodoList() {
+            const list = document.getElementById('leaderTodoList');
+            const doneCount = appState.leaderTasks.filter(t => t.done).length;
+            document.getElementById('todoCounterPill').textContent = `${doneCount}/${appState.leaderTasks.length}`;
+
+            const filtered = appState.leaderTasks.filter(t => {
+                if (todoFilter === 'pending') return !t.done;
+                if (todoFilter === 'today') return t.dueDate === TODAY_ISO;
+                if (todoFilter === 'done') return t.done;
+                return true;
+            });
+
+            if (!filtered.length) {
+                list.innerHTML = `<div class="py-8 text-center text-xs text-zinc-500 border border-dashed border-[#27272A] rounded-lg">Tidak ada tugas pada filter ini.</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(task => {
+                const prioDot = {
+                    high: 'bg-rose-400',
+                    medium: 'bg-cyan-400',
+                    low: 'bg-zinc-500'
+                }[task.priority];
+
+                const isOverdue = !task.done && task.dueDate < TODAY_ISO;
+
+                return `
+                    <div onclick="toggleLeaderTask('${task.id}')"
+                        class="group p-3 rounded-lg bg-[#09090B] hover:bg-[#18181B]/80 border border-[#27272A] flex items-start gap-3 cursor-pointer transition-colors ${task.done ? 'opacity-50' : ''}">
+                        <button type="button" class="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors ${
+                            task.done
+                            ? 'bg-emerald-500 border-emerald-500 text-zinc-950'
+                            : 'border-zinc-600 group-hover:border-zinc-400 text-transparent'
+                        }">
+                            <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                        </button>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-xs font-medium leading-snug ${task.done ? 'line-through text-zinc-500' : 'text-zinc-100'}">
+                                ${task.title}
+                            </p>
+                            <div class="flex items-center justify-between gap-2 mt-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-1.5 h-1.5 rounded-full ${prioDot}"></span>
+                                    <span class="text-[11px] font-mono text-zinc-400">${task.category}</span>
+                                </div>
+                                <span class="text-[11px] font-mono ${isOverdue ? 'text-rose-400' : 'text-zinc-500'}">
+                                    ${formatShortDate(task.dueDate)}${isOverdue ? ' • Overdue' : ''}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleLeaderTask(id) {
+            const task = appState.leaderTasks.find(t => t.id === id);
+            if (!task) return;
+            task.done = !task.done;
+            saveToStorage();
+            renderAll();
+            showToast(
+                task.done ? 'Tugas Leader Selesai' : 'Tugas Dibuka Kembali',
+                task.title
+            );
+        }
+
+        function addLeaderTask(e) {
+            e.preventDefault();
+            const input = document.getElementById('newLeaderTaskTitle');
+            const category = document.getElementById('newLeaderTaskCategory').value;
+            const priority = document.getElementById('newLeaderTaskPriority').value;
+            const dueDate = document.getElementById('newLeaderTaskDate').value || TODAY_ISO;
+            const title = input.value.trim();
+            if (!title) return;
+
+            appState.leaderTasks.unshift({
+                id: 'tl-' + Date.now(),
+                title,
+                category,
+                priority,
+                dueDate,
+                done: false
+            });
+
+            input.value = '';
+            selectedDate = dueDate;
+            saveToStorage();
+            renderAll();
+            showToast('Tugas Ditambahkan', `Dijadwalkan pada ${formatShortDate(dueDate)}`);
+        }
+
+        function focusQuickAddOnSelectedDate() {
+            const dateInput = document.getElementById('newLeaderTaskDate');
+            const titleInput = document.getElementById('newLeaderTaskTitle');
+            dateInput.value = selectedDate;
+            if (activeTab === 'calendar') {
+                switchTab('overview');
+            }
+            titleInput.focus();
+        }
+
+        // =========================================================================
+        // 6. MODULE 2: KALENDER TUGAS SAYA (PERSONAL TL UNCOMPLETED TASKS)
+        // =========================================================================
+        function changeMonth(delta) {
+            calMonth += delta;
+            if (calMonth > 11) {
+                calMonth = 0;
+                calYear++;
+            } else if (calMonth < 0) {
+                calMonth = 11;
+                calYear--;
+            }
+            renderCalendar();
+            lucide.createIcons();
+        }
+
+        function jumpCalendarToday() {
+            calYear = 2026;
+            calMonth = 10;
+            selectedDate = TODAY_ISO;
+            renderCalendar();
+            renderCalendarDetails();
+            lucide.createIcons();
+        }
+
+        function selectCalDate(isoDate) {
+            selectedDate = isoDate;
+            renderCalendar();
+            renderCalendarDetails();
+            lucide.createIcons();
+        }
+
+        function renderCalendar() {
+            const monthNames = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            document.getElementById('calendarMonthHeader').textContent = `${monthNames[calMonth]} ${calYear}`;
+
+            const firstWeekday = new Date(calYear, calMonth, 1).getDay();
+            const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+            const grid = document.getElementById('calendarDaysGrid');
+
+            let html = '';
+            for (let i = 0; i < firstWeekday; i++) {
+                html += `<div class="h-11 rounded-lg"></div>`;
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const mm = String(calMonth + 1).padStart(2, '0');
+                const dd = String(d).padStart(2, '0');
+                const iso = `${calYear}-${mm}-${dd}`;
+
+                const pendingOnDate = appState.leaderTasks.filter(t => !t.done && t.dueDate === iso);
+                const hasOverdueOrHigh = pendingOnDate.some(t => iso < TODAY_ISO || t.priority === 'high');
+                const isSelected = selectedDate === iso;
+                const isToday = iso === TODAY_ISO;
+
+                let cellClasses = 'border-transparent text-zinc-400 hover:bg-[#18181B] hover:text-zinc-100';
+                if (isSelected) {
+                    cellClasses = 'bg-[#18181B] border-zinc-500 text-white';
+                } else if (isToday) {
+                    cellClasses = 'bg-zinc-900/90 border-[#27272A] text-cyan-300';
+                }
+
+                html += `
+                    <button type="button" onclick="selectCalDate('${iso}')"
+                        class="h-11 rounded-lg border p-1 flex flex-col items-center justify-between transition-colors ${cellClasses}">
+                        <span class="text-xs font-mono ${isToday ? 'font-semibold' : ''}">${d}</span>
+                        <div class="flex items-center gap-1 h-2">
+                            ${pendingOnDate.length > 0 ? `
+                                <span class="w-1.5 h-1.5 rounded-full ${hasOverdueOrHigh ? 'bg-rose-400' : 'bg-cyan-400'}"></span>
+                                ${pendingOnDate.length > 1 ? `<span class="text-[9px] font-mono text-zinc-400">${pendingOnDate.length}</span>` : ''}
+                            ` : ''}
+                        </div>
+                    </button>
+                `;
+            }
+
+            grid.innerHTML = html;
+        }
+
+        function renderCalendarDetails() {
+            document.getElementById('selectedDateLabel').textContent = formatFullDate(selectedDate);
+
+            const onSelected = appState.leaderTasks.filter(t => !t.done && t.dueDate === selectedDate);
+            const onOtherDates = appState.leaderTasks.filter(t => !t.done && t.dueDate !== selectedDate);
+
+            const selectedContainer = document.getElementById('calendarSelectedDateList');
+            const otherContainer = document.getElementById('calendarOtherDatesList');
+            document.getElementById('otherDatesPendingCount').textContent = onOtherDates.length;
+
+            if (!onSelected.length) {
+                selectedContainer.innerHTML = `
+                    <div class="py-5 px-3 text-center text-xs text-zinc-500 border border-dashed border-[#27272A] rounded-lg">
+                        Tidak ada tugas pribadi yang tertunda di tanggal ini.
+                    </div>
+                `;
+            } else {
+                selectedContainer.innerHTML = onSelected.map(task => `
+                    <div class="p-2.5 rounded-lg bg-[#111113] border border-[#27272A] space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-xs font-medium text-zinc-100 leading-snug">${task.title}</p>
+                            <span class="text-[10px] font-mono text-zinc-500 shrink-0">${task.category}</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-1.5 border-t border-[#27272A]/80">
+                            <button onclick="toggleLeaderTask('${task.id}')" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                <span>Tandai Selesai</span>
+                            </button>
+                            <button onclick="rescheduleLeaderTask('${task.id}')" class="text-[11px] text-zinc-400 hover:text-zinc-200 flex items-center gap-1">
+                                <span>Geser Besok</span>
+                                <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            if (!onOtherDates.length) {
+                otherContainer.innerHTML = `<p class="text-[11px] text-zinc-600 text-center py-2">Semua tugas tanggal lain sudah selesai.</p>`;
+            } else {
+                otherContainer.innerHTML = onOtherDates.map(task => {
+                    const isOverdue = task.dueDate < TODAY_ISO;
+                    return `
+                        <div class="p-2 rounded-lg bg-[#111113]/70 border border-[#27272A] flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-medium text-zinc-200 truncate">${task.title}</p>
+                                <p class="text-[10px] font-mono ${isOverdue ? 'text-rose-400' : 'text-zinc-500'}">
+                                    ${formatShortDate(task.dueDate)}${isOverdue ? ' (Overdue)' : ''}
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="moveTaskToSelectedDate('${task.id}')" title="Pindah ke tanggal terpilih"
+                                    class="px-2 py-1 rounded bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-[10px] font-mono text-zinc-300">
+                                    Pindah
+                                </button>
+                                <button onclick="toggleLeaderTask('${task.id}')" title="Tandai Selesai"
+                                    class="p-1 rounded bg-[#18181B] hover:bg-emerald-500/20 border border-[#27272A] text-zinc-400 hover:text-emerald-400">
+                                    <i data-lucide="check" class="w-3 h-3"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function rescheduleLeaderTask(id) {
+            const task = appState.leaderTasks.find(t => t.id === id);
+            if (!task) return;
+            const d = new Date(task.dueDate + 'T00:00:00');
+            d.setDate(d.getDate() + 1);
+            const nextIso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            task.dueDate = nextIso;
+            saveToStorage();
+            renderAll();
+            showToast('Jadwal Digeser', `Tugas dipindah ke ${formatShortDate(nextIso)}`);
+        }
+
+        function moveTaskToSelectedDate(id) {
+            const task = appState.leaderTasks.find(t => t.id === id);
+            if (!task) return;
+            task.dueDate = selectedDate;
+            saveToStorage();
+            renderAll();
+            showToast('Tanggal Diperbarui', `Dipindahkan ke ${formatShortDate(selectedDate)}`);
+        }
+
+        // =========================================================================
+        // 7. MODULE 3: PUSAT REMINDER TEKNISI (NON-PM GROUPED ENGINE)
+        // =========================================================================
+        function getFilteredNonPmTickets() {
+            const search = (document.getElementById('remSearchInput')?.value || '').trim().toLowerCase();
+            const spFilter = document.getElementById('remServicePointFilter')?.value || 'ALL';
+            const catFilter = document.getElementById('remCategoryFilter')?.value || 'ALL';
+            const statusFilter = document.getElementById('remStatusFilter')?.value || 'ALL';
+
+            return appState.nonPmTickets.filter(t => {
+                if (t.markedDone) return false;
+                if (isIgnoredTechAccount(t.teknisi)) return false;
+                if (spFilter !== 'ALL' && t.servicePoint !== spFilter) return false;
+                if (catFilter !== 'ALL' && t.category !== catFilter) return false;
+
+                if (statusFilter === 'OVERDUE' && !isOverdueSLA(t.sla)) return false;
+                if (statusFilter === 'REVISIT' && t.status.toLowerCase() !== 'revisit') return false;
+                if (statusFilter === 'IN_PROGRESS' && t.status.toLowerCase() !== 'in progress') return false;
+                if (statusFilter === 'UNPINGED' && Boolean(appState.pingedTechs[t.teknisi])) return false;
+
+                if (search) {
+                    const hay = `${t.teknisi} ${t.merchant} ${t.tid} ${t.ticketNo} ${t.kota} ${t.customer} ${t.note}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+        }
+
+        function renderReminderHub() {
+            const filteredTickets = getFilteredNonPmTickets();
+            const container = document.getElementById('technicianGroupsContainer');
+
+            if (!filteredTickets.length) {
+                container.innerHTML = `
+                    <div class="py-10 text-center text-xs text-zinc-500 border border-dashed border-[#27272A] rounded-xl">
+                        Tidak ada tiket Non-PM aktif yang sesuai dengan filter saat ini.
+                    </div>
+                `;
+                return;
+            }
+
+            // Group tickets by Technician username
+            const groupsMap = {};
+            filteredTickets.forEach(t => {
+                const key = t.teknisi;
+                if (!groupsMap[key]) {
+                    groupsMap[key] = {
+                        teknisi: key,
+                        servicePoints: new Set(),
+                        tickets: []
+                    };
+                }
+                groupsMap[key].servicePoints.add(t.servicePoint);
+                groupsMap[key].tickets.push(t);
+            });
+
+            // Sort groups by highest ticket count
+            const groups = Object.values(groupsMap).sort((a, b) => b.tickets.length - a.tickets.length);
+
+            container.innerHTML = groups.map((group, idx) => {
+                const tech = group.teknisi;
+                const overdueCnt = group.tickets.filter(t => isOverdueSLA(t.sla)).length;
+                const revisitCnt = group.tickets.filter(t => t.status.toLowerCase() === 'revisit').length;
+                const pingTime = appState.pingedTechs[tech];
+                const isExpanded = appState.expandedTechs[tech] !== undefined
+                    ? appState.expandedTechs[tech]
+                    : idx < 2; // Auto-expand top 2 groups for immediate visibility
+
+                // Category breakdown pills (e.g., IS: 35, WD: 2)
+                const catCounts = {};
+                group.tickets.forEach(t => {
+                    catCounts[t.category] = (catCounts[t.category] || 0) + 1;
+                });
+                const catSummaryHtml = Object.entries(catCounts).map(([cat, count]) =>
+                    `<span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-[#27272A] text-[10px] font-mono text-zinc-300">${cat}: ${count}</span>`
+                ).join('');
+
+                const spLabel = [...group.servicePoints].join(', ');
+                const safeTechId = encodeURIComponent(tech);
+
+                return `
+                    <div class="rounded-xl bg-[#09090B] border border-[#27272A] overflow-hidden">
+                        <!-- Group Header -->
+                        <div class="p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <div onclick="toggleTechExpand('${safeTechId}')" class="flex items-start sm:items-center gap-3 cursor-pointer flex-1 min-w-0">
+                                <div class="w-8 h-8 rounded-lg bg-[#111113] border border-[#27272A] text-zinc-200 border flex items-center justify-center text-xs font-mono font-semibold shrink-0">
+                                    ${tech.slice(0, 2).toUpperCase()}
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="text-xs font-mono font-semibold text-zinc-100">${tech}</span>
+                                        <span class="text-[11px] font-mono text-zinc-500">• ${spLabel}</span>
+                                        <span class="px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-[10px] font-mono text-cyan-300">
+                                            ${group.tickets.length} Non-PM
+                                        </span>
+                                        ${overdueCnt > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/20 text-[10px] font-mono text-rose-400">${overdueCnt} Overdue</span>` : ''}
+                                        ${revisitCnt > 0 ? `<span class="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-[10px] font-mono text-amber-300">${revisitCnt} Revisit</span>` : ''}
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                                        ${catSummaryHtml}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="flex items-center gap-2 flex-wrap shrink-0">
+                                <button onclick="toggleTechPing('${safeTechId}')"
+                                    class="px-2.5 py-1.5 rounded-lg border text-[11px] font-mono inline-flex items-center gap-1.5 transition-colors ${
+                                        pingTime
+                                        ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300'
+                                        : 'bg-[#111113] hover:bg-[#18181B] border-[#27272A] text-zinc-400 hover:text-zinc-200'
+                                    }">
+                                    <span class="w-1.5 h-1.5 rounded-full ${pingTime ? 'bg-emerald-400' : 'bg-zinc-500'}"></span>
+                                    <span>${pingTime ? `Di-ping ${pingTime}` : 'Belum Di-ping'}</span>
+                                </button>
+
+                                <button onclick="copyTechNonPmWA('${safeTechId}')"
+                                    class="px-3 py-1.5 rounded-lg bg-[#18181B] hover:bg-zinc-800 border border-[#27272A] text-xs font-medium text-zinc-100 inline-flex items-center gap-1.5 transition-colors">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                    <span>Copy Reminder WA</span>
+                                </button>
+
+                                <button onclick="toggleTechExpand('${safeTechId}')" title="Lihat Detail Tiket"
+                                    class="p-1.5 rounded-lg bg-[#111113] hover:bg-[#18181B] border border-[#27272A] text-zinc-400 hover:text-zinc-100 transition-colors">
+                                    <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Expandable Ticket Table -->
+                        ${isExpanded ? `
+                            <div class="border-t border-[#27272A] overflow-x-auto bg-[#111113]/50">
+                                <table class="w-full text-left border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-[#27272A] text-[10px] font-mono uppercase text-zinc-500 bg-[#09090B]/60">
+                                            <th class="py-2 px-3 font-medium">Cat / Customer</th>
+                                            <th class="py-2 px-3 font-medium">TID</th>
+                                            <th class="py-2 px-3 font-medium">Nama Merchant & Kota</th>
+                                            <th class="py-2 px-3 font-medium">Status & Catatan</th>
+                                            <th class="py-2 px-3 font-medium">SLA</th>
+                                            <th class="py-2 px-3 font-medium text-right">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-[#27272A]/70 text-xs">
+                                        ${group.tickets.map(t => {
+                                            const overdue = isOverdueSLA(t.sla);
+                                            const isRevisit = t.status.toLowerCase() === 'revisit';
+                                            return `
+                                                <tr class="hover:bg-[#18181B]/60 transition-colors">
+                                                    <td class="py-2.5 px-3 whitespace-nowrap">
+                                                        <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-[#27272A] font-mono text-[10px] font-semibold text-zinc-200">${t.category}</span>
+                                                        <div class="text-[11px] text-zinc-400 mt-0.5">${t.customer}</div>
+                                                    </td>
+                                                    <td class="py-2.5 px-3 whitespace-nowrap font-mono text-[11px] text-zinc-300">
+                                                        ${t.tid || '-'}
+                                                    </td>
+                                                    <td class="py-2.5 px-3 max-w-xs">
+                                                        <div class="font-medium text-zinc-100 truncate" title="${t.merchant}">${t.merchant}</div>
+                                                        <div class="text-[11px] text-zinc-500 truncate">${t.kota} • <span class="font-mono text-[10px]">${t.ticketNo}</span></div>
+                                                    </td>
+                                                    <td class="py-2.5 px-3">
+                                                        <span class="px-2 py-0.5 rounded text-[10px] font-mono border ${
+                                                            isRevisit
+                                                            ? 'bg-amber-500/10 border-amber-500/25 text-amber-300'
+                                                            : 'bg-zinc-900 border-[#27272A] text-zinc-300'
+                                                        }">${t.status}</span>
+                                                        ${t.note ? `<div class="text-[11px] text-amber-200/90 mt-1">${t.note}</div>` : ''}
+                                                    </td>
+                                                    <td class="py-2.5 px-3 whitespace-nowrap font-mono text-[11px] ${overdue ? 'text-rose-400 font-medium' : 'text-zinc-400'}">
+                                                        ${t.sla || '-'}
+                                                        ${overdue ? '<div class="text-[9px] uppercase text-rose-400">Overdue</div>' : ''}
+                                                    </td>
+                                                    <td class="py-2.5 px-3 whitespace-nowrap text-right">
+                                                        <div class="inline-flex items-center gap-1">
+                                                            <button onclick="copySingleTicketWA('${t.id}')" title="Copy Detail Tiket WA"
+                                                                class="p-1.5 rounded bg-[#09090B] hover:bg-[#18181B] border border-[#27272A] text-zinc-400 hover:text-zinc-100">
+                                                                <i data-lucide="copy" class="w-3 h-3"></i>
+                                                            </button>
+                                                            <button onclick="markTicketDone('${t.id}')" title="Tandai Sudah Selesai"
+                                                                class="p-1.5 rounded bg-[#09090B] hover:bg-emerald-500/20 border border-[#27272A] text-zinc-400 hover:text-emerald-400">
+                                                                <i data-lucide="check" class="w-3 h-3"></i>
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleTechExpand(encodedTech) {
+            const tech = decodeURIComponent(encodedTech);
+            const current = appState.expandedTechs[tech];
+            appState.expandedTechs[tech] = current === undefined ? false : !current;
+            renderReminderHub();
+            lucide.createIcons();
+        }
+
+        function toggleTechPing(encodedTech) {
+            const tech = decodeURIComponent(encodedTech);
+            if (appState.pingedTechs[tech]) {
+                delete appState.pingedTechs[tech];
+                showToast(`Status Direset (${tech})`, 'Ditandai belum di-ping.');
+            } else {
+                const now = new Date();
+                appState.pingedTechs[tech] = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                showToast(`Sudah Di-ping (${tech})`, 'Status reminder tercatat.');
+            }
+            saveToStorage();
+            renderAll();
+        }
+
+        function markTicketDone(ticketId) {
+            const t = appState.nonPmTickets.find(item => item.id === ticketId);
+            if (!t) return;
+            t.markedDone = true;
+            saveToStorage();
+            renderAll();
+            showToast('Tiket Ditutup', `${t.merchant} (${t.tid}) dikeluarkan dari daftar reminder.`);
+        }
+
+        // =========================================================================
+        // 8. WHATSAPP REMINDER GENERATORS (NON-PM)
+        // =========================================================================
+        function copyText(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+            } catch (err) {
+                console.error(err);
+            }
+            document.body.removeChild(ta);
+        }
+
+        function copyTechNonPmWA(encodedTech) {
+            const tech = decodeURIComponent(encodedTech);
+            const tickets = getFilteredNonPmTickets().filter(t => t.teknisi === tech);
+            if (!tickets.length) return;
+
+            const now = new Date();
+            appState.pingedTechs[tech] = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            saveToStorage();
+            renderAll();
+
+            const lines = tickets.map((t, i) => {
+                const notePart = t.note ? ` | Catatan: _${t.note}_` : '';
+                return `${i + 1}. *[${t.category}] ${t.merchant}* (TID: ${t.tid})\n   • Kota: ${t.kota} | Status: ${t.status}${notePart}\n   • SLA: ${t.sla}`;
+            }).join('\n\n');
+
+            const msg = `Halo *${tech}*,\nBerikut reminder tiket *Non-PM* aktif yang perlu segera di-follow up / close hari ini (${tickets.length} tiket):\n\n${lines}\n\nMohon update progres & upload bukti di Sentra Service ya. Terima kasih!\n— Jimmy Nugraha (TL Area)`;
+
+            copyText(msg);
+            showToast(`Reminder WA ${tech} Disalin`, `${tickets.length} tiket Non-PM siap paste ke WhatsApp.`);
+        }
+
+        function copySingleTicketWA(ticketId) {
+            const t = appState.nonPmTickets.find(item => item.id === ticketId);
+            if (!t) return;
+            const msg =
+`Halo *${t.teknisi}*, mohon follow up tiket Non-PM berikut:
+• Tiket: ${t.ticketNo}
+• Kategori: *${t.category}* (${t.customer})
+• Merchant: *${t.merchant}* (TID: ${t.tid})
+• Kota: ${t.kota}
+• Status: ${t.status}${t.note ? ` (${t.note})` : ''}
+• Target SLA: ${t.sla}
+
+Ditunggu updatenya ya. Terima kasih!`;
+
+            copyText(msg);
+            showToast('Detail Tiket Disalin', `${t.merchant} siap dikirim ke ${t.teknisi}.`);
+        }
+
+        function copyAllNonPMRekapWA() {
+            const filtered = getFilteredNonPmTickets();
+            if (!filtered.length) {
+                showToast('Data Kosong', 'Tidak ada tiket Non-PM untuk direkap.');
+                return;
+            }
+
+            const grouped = {};
+            filtered.forEach(t => {
+                grouped[t.teknisi] = (grouped[t.teknisi] || 0) + 1;
+            });
+
+            const summaryLines = Object.entries(grouped)
+                .sort((a, b) => b[1] - a[1])
+                .map(([tech, count], idx) => `${idx + 1}. *${tech}*: ${count} tiket Non-PM`)
+                .join('\n');
+
+            const msg =
+`*REKAP REMINDER TIKET NON-PM (${appState.excelFilename})*
+Total Aktif: *${filtered.length} tiket* (PM & Done sudah difilter)
+
+Rincian per Teknisi:
+${summaryLines}
+
+Rekan-rekan mohon segera tindak lanjuti tiket Non-PM masing-masing sesuai prioritas SLA & catatan revisit. Terima kasih!
+— Jimmy Nugraha (TL Area)`;
+
+            copyText(msg);
+            showToast('Rekap All Teknisi Disalin', `${filtered.length} tiket Non-PM dirangkum untuk grup WA.`);
+        }
+
+        // =========================================================================
+        // 9. DATE & TOAST UTILITIES
+        // =========================================================================
+        function formatShortDate(iso) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const [, m, d] = iso.split('-');
+            if (iso === TODAY_ISO) return 'Hari Ini';
+            return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]}`;
+        }
+
+        function formatFullDate(iso) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const [y, m, d] = iso.split('-');
+            const str = `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
+            return iso === TODAY_ISO ? `${str} (Hari Ini)` : str;
+        }
+
+        let toastTimeout;
+        function showToast(title, msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = msg;
+
+            toast.classList.remove('translate-y-16', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-16', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2800);
+        }
+    </script>
+</body>
+</html>
